@@ -945,6 +945,16 @@ async function handlePublicDaftar(request, env, id) {
   const kel = normNama(b && b.kel).slice(0, 60);
   if (!NAMA_OK.test(nama) || nama.length < 3) return err('Tulis nama lengkap dengan huruf (minimal 3 huruf).', 400);
   if (!kel || !pl.k.includes(kel)) return err('Kelompok tidak dikenal pada form ini.', 400);
+  const jk = String((b && b.jk) || '');
+  const status = String((b && b.status) || '');
+  const pend = String((b && b.pend) || '');
+  const usia = parseInt(b && b.usia, 10);
+  const wa = String((b && b.wa) || '').replace(/[\s-]/g, '');
+  if (!['Laki-laki', 'Perempuan'].includes(jk)) return err('Pilih jenis kelamin.', 400);
+  if (!(usia >= 5 && usia <= 80)) return err('Usia harus berupa angka 5 sampai 80.', 400);
+  if (!['Pra Remaja', 'Remaja', 'Muda-Mudi'].includes(status)) return err('Pilih status.', 400);
+  if (pend && !['SD', 'SMP', 'SMA/SMK', 'Diploma 3', 'Sarjana', 'Magister'].includes(pend)) return err('Pendidikan terakhir tidak valid.', 400);
+  if (wa && !/^(\+62|62|0)8\d{7,12}$/.test(wa)) return err('Nomor WA belum benar. Contoh: 081234567890.', 400);
   const lower = nama.toLowerCase();
   const baru = pl.p.filter((r) => r[2] === 'Pendaftar baru').length;
   const ada = pl.p.some((r) => pl.k[r[1]] === kel && String(r[0]).toLowerCase() === lower);
@@ -968,7 +978,7 @@ async function handlePublicDaftar(request, env, id) {
     await ensureInbox(env);
     const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM update_inbox').first();
     if (!c || c.n < 5000) {
-      const rec = { i: 'D' + now().toString(36) + Math.random().toString(36).slice(2, 8), k: 'n', p: 'generus', v: 1, t: now(), f: { nama, kelompok: kel }, src: 'absensi' };
+      const rec = { i: 'D' + now().toString(36) + Math.random().toString(36).slice(2, 8), k: 'n', p: 'generus', v: 1, t: now(), f: { nama, kelompok: kel, jk, status, usia: String(usia), wa, pend }, src: 'absensi' };
       await env.DB.prepare('INSERT OR IGNORE INTO update_inbox (id, p, rec, created_at) VALUES (?, ?, ?, ?)').bind(rec.i, 'generus', JSON.stringify(rec), now()).run();
     }
   }
