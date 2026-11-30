@@ -1349,3 +1349,12 @@ details[open]>summary .lp-chev{transform:rotate(180deg)}
  .pf-jk-bar .pf-actions .gf-btn-o{min-height:48px;flex:0 0 auto}
 }
 .pf-jk-bar .pf-foot{margin-top:10px;font-size:12px;color:#7a8aa3}
+
+/* layar sukses absensi: satu layar penuh di HP */
+.pf-done{display:flex;flex-direction:column;gap:12px;min-height:calc(100vh - 7rem);min-height:calc(100dvh - 7rem)}
+.pf-done-top{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 22px}
+.pf-done-top h1{font-size:26px;margin-top:8px}
+.pf-done-top .pf-sub{max-width:300px;margin-left:auto;margin-right:auto}
+.pf-done-logo{width:96px;height:96px;border-radius:30px;background:#fff;display:grid;place-items:center;margin-bottom:20px;box-shadow:0 16px 34px -14px rgba(0,0,0,.4),0 0 0 8px rgba(255,255,255,.18)}
+.pf-done-logo img{width:64px;height:64px;object-fit:contain}
+.pf-done-card{flex:none}

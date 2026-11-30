@@ -4993,8 +4993,30 @@ async function pfSubmitAbsen0(fromJ){
 function showToastPf(t){const e=fmEl('pfSubErr');if(e)e.textContent=t;else showToast(t);}
 
 /* ---------- layar sukses ---------- */
+function pfDoneAbsen(){
+ const f=pf.f,d=pf.done,upd=!!d.upd,q=!!d.queued,peserta=pfEff()==='peserta';
+ const tgl=esc(fmDateLong(d.resp.tg||pf.tg||f.absen.tanggal));
+ let sum='';
+ if(peserta){const s=Object.values(d.resp.m)[0],ok=s==='H';sum=`<div class="rounded-2xl border ${ok?'border-emerald-200 bg-emerald-50':'border-amber-200 bg-amber-50'} p-4 flex items-center gap-3"><div class="min-w-0 flex-1"><div class="font-extrabold text-[15px] break-words">${esc(d.resp.pj)}</div><div class="text-[12px] text-slate-500 break-words">${esc(d.resp.kel)} • ${tgl}</div></div><span class="px-3 py-1.5 rounded-full text-xs font-bold ${ok?'bg-emerald-600 text-white':'bg-amber-500 text-white'}">${FM_ST[s]||''}</span></div>`;}
+ else{const c={H:0,I:0,A:0};Object.values(d.resp.m).forEach(s=>c[s]++);sum=`<div class="rounded-2xl border border-slate-200 bg-slate-50 p-4"><div class="font-extrabold text-[15px] break-words">${esc(d.resp.kel)}</div><div class="text-[12px] text-slate-500 break-words">${tgl}</div><div class="flex flex-wrap gap-2 text-xs font-bold mt-3"><span class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700">Hadir ${c.H}</span><span class="px-3 py-1.5 rounded-full bg-amber-50 text-amber-700">Izin ${c.I}</span><span class="px-3 py-1.5 rounded-full bg-red-50 text-red-700">Alpa ${c.A}</span></div></div>`;}
+ const dflt=/^absensi berhasil dikirim\.?( terima kasih\.?)?$/i.test(String(f.confirmMsg||'').trim());
+ const sub=q?'Akan dikirim otomatis saat ada sinyal.':((f.confirmMsg&&!dflt)?esc(f.confirmMsg):(peserta?'Terima kasih, kehadiran Anda sudah tercatat.':'Terima kasih, absensi kelompok sudah tercatat.'));
+ const note=pf.preview?'<div class="pf-note mute">Pratinjau, tidak disimpan.</div>':(q?'':'<div class="pf-note ok">Tersimpan otomatis dan langsung terlihat oleh pengurus.</div>');
+ const again=f.allowAnother?`<button type="button" onclick="pfAgain()" class="gf-btn-o w-full justify-center text-center">${peserta?'Absen untuk orang lain':'Isi kelompok lain'}</button>`:'';
+ const edit=f.allowUpdate===false?'':`<button type="button" onclick="pfEditForm()" class="gf-btn w-full inline-flex items-center justify-center gap-2">${icon('pencil','w-4 h-4')} Perbarui form</button>`;
+ const foot=f.allowUpdate===false?'Isian yang sudah dikirim tidak dapat diubah.':'Salah isi? Tekan Perbarui form untuk mengganti.';
+ return `<div class="pf-done">
+  <div class="pf-hero ok pf-done-top"><div class="pf-done-logo"><img src="/img/logo.webp" alt="SIMDEKA" width="64" height="64"></div>
+   <div class="pf-eyebrow">${esc(f.title)}</div>
+   <h1>${q?'Tersimpan di perangkat':(upd?'Absensi diperbarui':'Absensi terkirim')}</h1>
+   <p class="pf-sub">${sub}</p></div>
+  <div class="gf-card pf-done-card"><div class="p-4 space-y-3">${sum}${note}
+   <div class="grid gap-2.5">${edit}${again}</div>
+   <p class="pf-foot text-center">${foot}</p></div></div></div>`;
+}
 function pfDoneHtml(){
  const f=pf.f,d=pf.done,ab=f.type==='absensi',upd=!!d.upd;
+ if(ab)return pfDoneAbsen();
  let sum='';
  if(ab&&pfEff()==='peserta'){const s=Object.values(d.resp.m)[0],ok=s==='H';sum=`<div class="rounded-2xl border ${ok?'border-emerald-200 bg-emerald-50':'border-amber-200 bg-amber-50'} p-4 flex items-center gap-3"><div class="min-w-0 flex-1"><div class="font-extrabold text-sm break-words">${esc(d.resp.pj)}</div><div class="text-[11px] text-slate-500 break-words">${esc(d.resp.kel)}</div></div><span class="px-3 py-1.5 rounded-full text-xs font-bold ${ok?'bg-emerald-600 text-white':'bg-amber-500 text-white'}">${FM_ST[s]||''}</span></div>`;}
  else if(ab){const c={H:0,I:0,A:0};Object.values(d.resp.m).forEach(s=>c[s]++);sum=`<div class="flex flex-wrap gap-2 text-xs font-bold"><span class="px-3 py-1.5 rounded-full bg-slate-100">${esc(d.resp.kel)}</span><span class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700">Hadir ${c.H}</span><span class="px-3 py-1.5 rounded-full bg-amber-50 text-amber-700">Izin ${c.I}</span><span class="px-3 py-1.5 rounded-full bg-red-50 text-red-700">Alpa ${c.A}</span></div>`;}

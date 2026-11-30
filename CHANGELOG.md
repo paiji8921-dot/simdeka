@@ -8,7 +8,10 @@ Nasehat keimaman sebulan sekali, dan pendaftaran nama baru di pengajian desa/dae
 - Pendaftaran nama baru di form absensi Desa dan Daerah: tombol "Nama saya belum ada — daftar sekarang" (hanya untuk peserta yang mengisi sendiri; petugas tidak punya tombol tambah nama). Pendaftaran berupa form langkah demi langkah (Nama, Data diri, Status, Kontak) dengan tombol Kembali/Lanjut. Isian: nama lengkap, jenis kelamin, tempat lahir, tanggal/bulan/tahun lahir (usia dihitung otomatis), status (wajib), No. WA dan pendidikan terakhir (opsional). Pendaftar langsung bisa absen sesuai pengaturan admin (siapa yang mengisi, tanggal, libur). Nama masuk antrean Generus untuk disetujui/dicek admin.
 - Pengaturan admin: di jendela Absensi Pengajian, tiap jenis (Kelompok/Desa/Daerah) punya pilihan "Pendaftaran nama baru" (Ikuti default / Aktif / Nonaktif). Default: Desa dan Daerah aktif, Kelompok nonaktif. Setelah mengubahnya klik Perbarui link.
 
-Berkas yang berubah: public/js/app.js, src/index.js
+- Perbarui link tidak menghapus pendaftar yang belum disetujui: namanya dibawa ke daftar baru sampai sudah masuk Database Generus.
+- Layar sukses absensi (Kelompok, Desa, Daerah) dibuat satu layar penuh di HP, memakai logo SIMDEKA sebagai pengganti ikon centang, dengan teks yang tidak berulang.
+
+Berkas yang berubah: public/js/app.js, public/css/app.css, src/index.js, dan kode versi (?v=) di admin/f/u/login index.html
 
 ## v1.1
 Jurnal Pengajian Muda Mudi Kelompok (form pengurus, langkah 2 dari 2) kini langkah demi langkah, nyaman di HP:

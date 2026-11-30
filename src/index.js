@@ -421,6 +421,26 @@ async function responsesByForm(env) {
   return out;
 }
 
+/* "Perbarui link" membuat ulang daftar nama dari Database Generus. Pendaftar baru yang belum disetujui (belum ada di database)
+   dibawa ke daftar baru supaya namanya tidak hilang dari form. Begitu namanya sudah ada di daftar baru, tidak dibawa lagi. */
+async function carryGuests(env, id, payload) {
+  if (!payload || payload.t !== 'a' || !Array.isArray(payload.k) || !Array.isArray(payload.p)) return payload;
+  const old = await env.DB.prepare('SELECT payload FROM forms WHERE id = ?').bind(id).first();
+  if (!old) return payload;
+  let op;
+  try { op = JSON.parse(old.payload); } catch { return payload; }
+  if (!op || op.t !== 'a' || !Array.isArray(op.k) || !Array.isArray(op.p)) return payload;
+  for (const r of op.p) {
+    if (!Array.isArray(r) || r[2] !== 'Pendaftar baru') continue;
+    const ki = payload.k.indexOf(op.k[r[1]]);
+    if (ki < 0 || payload.p.length >= 3000) continue;
+    const low = String(r[0]).toLowerCase();
+    if (payload.p.some((x) => x[1] === ki && String(x[0]).toLowerCase() === low)) continue;
+    payload.p.push([r[0], ki, 'Pendaftar baru']);
+  }
+  return payload;
+}
+
 async function handleFormsSync(request, env) {
   const b = await readJson(request);
   const list = Array.isArray(b.forms) ? b.forms.slice(0, 300) : [];
@@ -429,7 +449,7 @@ async function handleFormsSync(request, env) {
   for (const f of list) {
     if (!f || !FM_ID.test(String(f.id || ''))) continue;
     const data = JSON.stringify(f.data || {});
-    const payload = JSON.stringify(f.payload || {});
+    const payload = JSON.stringify(await carryGuests(env, String(f.id), f.payload || {}));
     if (data.length > 1500000 || payload.length > 1500000) continue;
     stmts.push(env.DB.prepare(
       `INSERT INTO forms (id, type, title, shared, data, payload, updated_at) VALUES (?,?,?,?,?,?,?)
