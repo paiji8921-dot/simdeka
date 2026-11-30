@@ -3036,7 +3036,7 @@ function fmSanitize(f){
   confirmMsg:fmS(f.confirmMsg,500),deadline:fmS(f.deadline,25),allowAnother:!!f.allowAnother,allowUpdate:f.allowUpdate!==false};
  if(o.type==='absensi'){
   const a=f.absen||{};
-  o.absen={jenis:fmS(a.jenis,120),tanggal:fmS(a.tanggal,10),mode:a.mode==='peserta'?'peserta':a.mode==='both'?'both':'petugas',lock:FM_RX.test(a.lock||'')?a.lock:'',rutin:!!a.rutin,sesi:(Array.isArray(a.sesi)?a.sesi:[]).slice(0,400).map(x=>({tgl:/^\d{4}-\d{2}-\d{2}$/.test(x&&x.tgl)?x.tgl:'',st:x&&x.st==='libur'?'libur':'ada',ket:fmS(x&&x.ket,120)})).filter(x=>x.tgl),peserta:(Array.isArray(a.peserta)?a.peserta:[]).slice(0,5000).map(p=>({n:fmS(p&&p.n,100),k:fmS(p&&p.k,80),d:fmS(p&&p.d,120)})),pet:fmPetClean(a.pet)};
+  o.absen={jenis:fmS(a.jenis,120),tanggal:fmS(a.tanggal,10),mode:a.mode==='peserta'?'peserta':a.mode==='both'?'both':'petugas',lock:FM_RX.test(a.lock||'')?a.lock:'',rutin:!!a.rutin,sesi:(Array.isArray(a.sesi)?a.sesi:[]).slice(0,400).map(x=>({tgl:/^\d{4}-\d{2}-\d{2}$/.test(x&&x.tgl)?x.tgl:'',st:x&&x.st==='libur'?'libur':'ada',ket:fmS(x&&x.ket,120)})).filter(x=>x.tgl),peserta:(Array.isArray(a.peserta)?a.peserta:[]).slice(0,5000).map(p=>({n:fmS(p&&p.n,100),k:fmS(p&&p.k,80),d:fmS(p&&p.d,120)})),pet:fmPetClean(a.pet),daftar:!!a.daftar};
  } else {
   const seen={};
   o.items=(Array.isArray(f.items)?f.items:[]).slice(0,200).map((it,i)=>{
@@ -3082,14 +3082,14 @@ function fmCompactItem(it){
 function fmPayload(f,onlyKel,onlyTg){
  if(f.type==='absensi'){
   const a=f.absen,P=onlyKel?a.peserta.filter(p=>p.k===onlyKel):a.peserta,ks=[...new Set(P.map(p=>p.k))];
-  return {v:1,i:f.id,t:'a',ti:f.title,ja:a.jenis,tg:onlyTg||a.tanggal,tl:onlyTg||'',md:a.mode==='peserta'?'p':a.mode==='both'?'b':'',ru:a.rutin?1:0,sj:a.rutin?(a.sesi||[]).filter(x=>!onlyTg||x.tgl===onlyTg).map(x=>[x.tgl,x.st==='libur'?1:0,x.ket||'']):[],c:f.color,cm:f.confirmMsg,dl:fmDlEff(f),al:f.allowAnother?1:0,au:f.allowUpdate===false?0:1,k:ks,p:P.map(p=>[p.n,ks.indexOf(p.k),p.d])};
+  return {v:1,i:f.id,t:'a',ti:f.title,ja:a.jenis,tg:onlyTg||a.tanggal,tl:onlyTg||'',md:a.mode==='peserta'?'p':a.mode==='both'?'b':'',ru:a.rutin?1:0,sj:a.rutin?(a.sesi||[]).filter(x=>!onlyTg||x.tgl===onlyTg).map(x=>[x.tgl,x.st==='libur'?1:0,x.ket||'']):[],c:f.color,cm:f.confirmMsg,dl:fmDlEff(f),al:f.allowAnother?1:0,au:f.allowUpdate===false?0:1,dg:a.daftar?1:0,k:ks,p:P.map(p=>[p.n,ks.indexOf(p.k),p.d])};
  }
  return {v:1,i:f.id,t:'c',ti:f.title,ds:f.desc,c:f.color,cm:f.confirmMsg,dl:fmDlEff(f),al:f.allowAnother?1:0,au:f.allowUpdate===false?0:1,it:f.items.map(fmCompactItem),du:f.items.some(x=>x.type==='file')?fmDriveUrl():''};
 }
 function fmFromPayload(d){
  if(!d||d.v!==1)throw new Error('fmt');
  const base={id:d.i,title:d.ti,color:d.c,confirmMsg:d.cm,deadline:d.dl,allowAnother:!!d.al,allowUpdate:d.au!==0};
- if(d.t==='a'){const ks=Array.isArray(d.k)?d.k:[];return Object.assign(base,{type:'absensi',absen:{jenis:d.ja,tanggal:d.tg,mode:d.md==='p'?'peserta':d.md==='b'?'both':'petugas',lock:FM_RX.test(d.tl||'')?d.tl:'',rutin:!!d.ru,sesi:(Array.isArray(d.sj)?d.sj:[]).map(r=>({tgl:r[0],st:r[1]?'libur':'ada',ket:r[2]||''})),peserta:(Array.isArray(d.p)?d.p:[]).map(r=>({n:r[0],k:ks[r[1]]||'',d:r[2]}))}});}
+ if(d.t==='a'){const ks=Array.isArray(d.k)?d.k:[];return Object.assign(base,{type:'absensi',absen:{jenis:d.ja,tanggal:d.tg,mode:d.md==='p'?'peserta':d.md==='b'?'both':'petugas',lock:FM_RX.test(d.tl||'')?d.tl:'',rutin:!!d.ru,daftar:d.dg===1,sesi:(Array.isArray(d.sj)?d.sj:[]).map(r=>({tgl:r[0],st:r[1]?'libur':'ada',ket:r[2]||''})),peserta:(Array.isArray(d.p)?d.p:[]).map(r=>({n:r[0],k:ks[r[1]]||'',d:r[2]}))}});}
  return Object.assign(base,{type:'custom',desc:d.ds,items:d.it,drive:d.du||''});
 }
 const FM_BLN=['januari','februari','maret','april','mei','juni','juli','agustus','september','oktober','november','desember'];
@@ -4510,7 +4510,7 @@ async function pfLiveRefresh(){
  try{
   const r=await fetch('/api/public/forms/'+encodeURIComponent(f.id)+'/status?tg='+encodeURIComponent(pf.tg||''),{cache:'no-store',signal:ctl?ctl.signal:undefined});
   if(!r.ok)throw new Error('x');const j=await r.json();
-  pf.srv=Array.isArray(j.responses)?j.responses:[];pf.live={ok:true,ts:Date.now()};return true;
+  pf.srv=Array.isArray(j.responses)?j.responses:[];pf.nas=Array.isArray(j.nas)?j.nas:[];pf.live={ok:true,ts:Date.now()};return true;
  }catch(e){pf.live={ok:false,ts:Date.now()};return false;}
  finally{if(tm)clearTimeout(tm);}
 }
@@ -4630,6 +4630,26 @@ function pfJurnalHtml(){
    <div><label class="pf-lab">Catatan / laporan lainnya</label><textarea rows="2" maxlength="1500" class="mt-1.5 block w-full" placeholder="Kendala, kegiatan lain, usulan untuk desa…" oninput="pfJ('catatan',this.value)">${esc(j.catatan||'')}</textarea></div>
   </div></div></div>`;
 }
+/* Nasehat keimaman sebulan sekali per kelompok: bila minggu lain di bulan yang sama sudah tercatat "Sudah terlaksana", bagian ini hanya ditampilkan (tidak diisi lagi).
+   "Belum terlaksana" dan "Tidak ada nasehat" belum dianggap selesai, jadi muncul lagi di minggu berikutnya. */
+function pfNasDone(){
+ const f=pf.f;if(!f||!pf.kel||!pfJurnalOn())return null;
+ const ym=String(pf.tg||f.absen.tanggal||'').slice(0,7),loc=fmResp(f.id)||[],sup=new Set();
+ loc.forEach(r=>{if(r&&r.rep)sup.add(r.rep);});
+ const seen=new Set(),L=[];
+ (pf.nas||[]).concat(loc.filter(r=>r&&r.j&&r.j.nas==='sudah').map(r=>({id:r.id,kel:r.kel,tg:r.tg||f.absen.tanggal,nsp:r.j.nsp||''}))).forEach(r=>{
+  if(!r||!r.id||seen.has(r.id))return;seen.add(r.id);
+  if(sup.has(r.id)||(pf.edit&&r.id===pf.edit.id))return;
+  if(r.kel!==pf.kel||String(r.tg||'').slice(0,7)!==ym)return;
+  L.push(r);
+ });
+ L.sort((a,b)=>String(a.tg).localeCompare(String(b.tg)));
+ return L[0]||null;
+}
+function pfNasDoneHtml(){
+ const d=pfNasDone();if(!d)return '';
+ return `<div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 flex gap-3"><span class="shrink-0 w-9 h-9 rounded-full grid place-items-center text-white bg-emerald-600">${icon('check','w-5 h-5')}</span><div class="min-w-0"><div class="font-extrabold text-sm text-emerald-800">Nasehat keimaman bulan ini sudah terlaksana</div><p class="text-xs text-emerald-700 mt-1 leading-relaxed break-words">${esc(pf.kel)} sudah melaksanakannya pada ${esc(fmDateLong(d.tg))}${d.nsp?' • pengisi: '+esc(d.nsp):''}. Nasehat keimaman dilaksanakan sebulan sekali, jadi tidak perlu diisi lagi. Tekan Lanjut.</p></div></div>`;
+}
 function pfJ(k,v){pf.j=pf.j||{};pf.j[k]=fmS(v,1500);pfDraft();}
 function pfJNas(v){
  pf.j=pf.j||{};pf.j.nas=v;if(v!=='sudah')pf.j.nsp='';pfDraft();
@@ -4637,6 +4657,7 @@ function pfJNas(v){
 }
 function pfJurnalOut(){
  const j=pf.j||{},o={materi:normNama(j.materi),nasehat:normNama(j.nasehat),catatan:normNama(j.catatan),surat:normNama(j.surat),ayat:normNama(j.ayat),hadist:normNama(j.hadist),hal:normNama(j.hal),nas:(j.nas==='sudah'||j.nas==='belum'||j.nas==='tidak')?j.nas:'',nsp:j.nas==='sudah'?normNama(j.nsp):'',kendala:normNama(j.kendala)};
+ if(pfNasDone()){o.nas='';o.nsp='';}
  if(!o.materi&&(o.surat||o.hadist)){o.materi=[o.surat?'Al-Qur\'an: QS. '+o.surat+(o.ayat?' ayat '+o.ayat:''):'',o.hadist?'Al-Hadist: '+o.hadist+(o.hal?' hal. '+o.hal:''):''].filter(Boolean).join(' • ');}
  return (o.materi||o.nasehat||o.catatan||o.surat||o.hadist||o.nas||o.kendala)?o:null;
 }
@@ -4651,7 +4672,7 @@ function pfJkGoS(v){pfJkGo(parseInt(v,10)||0);}
 function pfJkBack(){const i=pf.jks||0;if(i>0)pfJkGo(i-1);else pfJBack();}
 function pfJkNext(){
  const i=pf.jks||0,last=i>=PF_JK.length-1,j=pf.j||{};
- if(i>=2&&j.nas==='sudah'&&!normNama(j.nsp)){
+ if(i>=2&&j.nas==='sudah'&&!normNama(j.nsp)&&!pfNasDone()){
   if(i!==2){pf.jks=2;pfRender();pfTop();}
   showToastPf('Isi nama pengisi nasehat keimaman.');
   setTimeout(()=>{const e=fmEl('pfNspIn');if(e){e.focus();e.scrollIntoView({block:'center',behavior:'smooth'});}},60);
@@ -4677,6 +4698,7 @@ function pfJurnalPage(){
  let sec='';
  if(i===0)sec=pfSec('book-open',"Materi Al-Qur'an",inp('surat','Surat apa','Contoh: Al-Baqarah',120)+inp('ayat','Ayat berapa','Contoh: 1–5',60),{cls:'space-y-4',eyebrow:eb,sub:'Surat dan ayat yang dibacakan'});
  else if(i===1)sec=pfSec('scroll-text','Materi Al-Hadist',inp('hadist','Hadist apa','Contoh: Hadist tentang niat',160)+inp('hal','Halaman berapa','Contoh: 12',60),{cls:'space-y-4',eyebrow:eb,sub:'Hadist dan halaman yang disampaikan'});
+ else if(i===2&&pfNasDone())sec=pfSec('message-circle','Nasehat keimaman',pfNasDoneHtml(),{cls:'space-y-4',eyebrow:eb,sub:'Sudah terlaksana bulan ini'});
  else if(i===2)sec=pfSec('message-circle','Nasehat keimaman',`<div class="grid gap-3 sm:grid-cols-3">${nasOpt('sudah','Sudah terlaksana')}${nasOpt('belum','Belum terlaksana')}${nasOpt('tidak','Tidak ada nasehat')}</div><div id="pfNsp" class="${j.nas==='sudah'?'':'hidden'}"><label class="pf-lab">Siapa pengisinya</label><input id="pfNspIn" class="gf-ul mt-1.5" maxlength="120" placeholder="Nama pengisi nasehat keimaman" value="${esc(j.nsp||'')}" oninput="pfJ('nsp',this.value)"></div>`,{cls:'space-y-4',eyebrow:eb,sub:'Pilih salah satu'});
  else sec=pfSec('notebook-pen','Kendala & catatan',ta('kendala','Kendala yang dihadapi saat pengajian','Contoh: peserta sedikit, listrik padam, tempat dipakai acara lain. Kosongkan bila tidak ada.')+ta('catatan','Catatan untuk desa (opsional)','Kegiatan lain, usulan, atau permohonan bantuan untuk desa…'),{cls:'space-y-4',eyebrow:eb,sub:'Langkah terakhir sebelum dikirim'});
  const back=`<button type="button" onclick="pfJkBack()" class="gf-btn-o inline-flex items-center justify-center gap-2">${icon('arrow-left','w-4 h-4')} Kembali</button>`;
@@ -4735,7 +4757,7 @@ function pfPesertaHtml(){
     ${kels.length>1?`<button onclick="pfGoStep('kel')" class="shrink-0 text-xs font-bold px-3 py-2 rounded-full border border-[#dadce0] bg-white" style="color:var(--fc)">Ganti kelompok</button>`:''}</div>
    <div class="mt-4 h-12 rounded-2xl border border-[#dadce0] bg-white flex items-center px-4 gap-2">${icon('search','w-4 h-4 text-slate-400')}<input id="pfQ" value="${esc(pf.q)}" oninput="pfNameSearch(this.value)" autocomplete="off" placeholder="Ketik untuk mencari nama…" class="w-full text-sm bg-transparent outline-none"></div>
    <div id="pfNames" class="mt-3 rounded-2xl border border-[#eee] overflow-hidden bg-white">${pfNamesHtml()}</div>
-   <p class="text-[11px] text-slate-400 mt-3 text-center">Nama Anda tidak ada? Hubungi pengurus.</p>`;
+   ${pfDaftarHtml(false)}`;
  } else {
   const p=a.peserta[pf.who],prev=pfDoneMap()[fmKey(p.n,p.k)];
   body=`<div class="text-center">
@@ -4751,6 +4773,42 @@ function pfPesertaHtml(){
    <div id="pfSubErr" class="text-center text-xs text-[#d93025] font-semibold mt-2 min-h-[1rem]"></div>`;
  }
  return head+`<div class="gf-card"><div class="p-4 sm:p-5">${stepper}</div></div><div class="gf-card"><div class="p-5 sm:p-6">${body}</div></div>`;
+}
+function pfDaftarToggle(on){pf.dfOpen=!!on;pfRender();if(on)setTimeout(()=>{const e=fmEl('pfDfNama');if(e){e.focus();e.scrollIntoView({block:'center',behavior:'smooth'});}},60);}
+function pfDaftarHtml(petugas){
+ const a=pf.f.absen;
+ if(!a.daftar)return petugas?'':'<p class="text-[11px] text-slate-400 mt-3 text-center">Nama Anda tidak ada? Hubungi pengurus.</p>';
+ if(!pf.dfOpen)return `<div class="${petugas?'px-4 sm:px-5 py-3 border-t border-[#eee]':'mt-4'} text-center"><button type="button" onclick="pfDaftarToggle(true)" class="text-sm font-bold underline" style="color:var(--fc)">${petugas?'+ Tambah nama baru':'Nama saya belum ada — daftar sekarang'}</button></div>`;
+ return `<div class="${petugas?'m-4':'mt-4'} rounded-2xl border border-[#dadce0] bg-white p-4"><div class="text-sm font-extrabold text-[#202124]">Daftar nama baru</div><p class="text-xs text-slate-500 mt-1 break-words">Kelompok: <b>${esc(pf.kel)}</b>. ${petugas?'Nama langsung masuk daftar di bawah, lalu pilih Hadir, Izin, atau Alpa.':'Setelah mendaftar, Anda langsung bisa mengisi absensi.'}</p>
+  <input id="pfDfNama" class="gf-ul mt-3 w-full" maxlength="60" autocomplete="off" placeholder="Nama lengkap" value="${esc(pf.dfNama||'')}" oninput="pf.dfNama=this.value">
+  <div id="pfDfErr" class="text-xs text-[#d93025] font-semibold mt-2 min-h-[1rem]"></div>
+  <div class="flex gap-2 mt-2"><button type="button" onclick="pfDaftarToggle(false)" class="gf-btn-o">Batal</button><button type="button" id="pfDfBtn" onclick="pfDaftarSubmit()" class="gf-btn" style="flex:1 1 auto">${petugas?'Tambahkan':'Daftar dan lanjut absen'}</button></div></div>`;
+}
+async function pfDaftarSubmit(){
+ if(pf._df)return;
+ const f=pf.f,a=f.absen,err=fmEl('pfDfErr'),btn=fmEl('pfDfBtn');
+ let nama=normNama(pf.dfNama).slice(0,60);
+ const say=t=>{if(err)err.textContent=t;};
+ if(!pf.kel){say('Pilih kelompok terlebih dahulu.');return;}
+ if(nama.length<3||!/^[\p{L}\p{M}][\p{L}\p{M} .'’,-]*$/u.test(nama)){say('Tulis nama lengkap dengan huruf (minimal 3 huruf).');return;}
+ let idx=a.peserta.findIndex(p=>p.k===pf.kel&&String(p.n).toLowerCase()===nama.toLowerCase());
+ if(idx<0){
+  if(!pf.preview){
+   pf._df=1;if(btn){btn.disabled=true;btn.textContent='Mendaftarkan…';}
+   try{
+    const r=await fetch('/api/public/forms/'+encodeURIComponent(f.id)+'/daftar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nama:nama,kel:pf.kel}),cache:'no-store'});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok){say(j.error||('Pendaftaran belum berhasil (server '+r.status+'). Coba lagi.'));return;}
+    nama=j.nama||nama;
+   }catch(e){say('Tidak ada sambungan ke server. Coba lagi.');return;}
+   finally{pf._df=0;if(btn){btn.disabled=false;}}
+  }
+  a.peserta.push({n:nama,k:pf.kel,d:'Pendaftar baru'});idx=a.peserta.length-1;
+  try{const g=JSON.parse(localStorage.getItem('sd_guest_v1')||'[]');g.push({n:nama,k:pf.kel,t:Date.now()});localStorage.setItem('sd_guest_v1',JSON.stringify(g.slice(-5)));}catch(e){}
+ }
+ pf.dfOpen=false;pf.dfNama='';
+ if(pfEff()==='peserta'){pfPickName(idx);return;}
+ pf.q='';pfRender();pfTop();
 }
 function pfNamesHtml(){
  const ord={};pfRows().forEach((x,n)=>{ord[x.i]=n+1;});
@@ -4870,7 +4928,7 @@ async function pfSubmitAbsen0(fromJ){
   const r=fmEl('pr_'+miss[0].i);if(r)r.scrollIntoView({block:'center',behavior:'smooth'});return;
  }
  if(pfJurnalOn()&&!fromJ){pf.jstep=true;pf.jks=0;pfRender();pfTop();return;}
- if(fromJ&&pf.j&&pf.j.nas==='sudah'&&!normNama(pf.j.nsp)){showToastPf('Isi nama pengisi nasehat keimaman.');const i=fmEl('pfNspIn');if(i){i.focus();i.scrollIntoView({block:'center',behavior:'smooth'});}return;}
+ if(fromJ&&pf.j&&pf.j.nas==='sudah'&&!normNama(pf.j.nsp)&&!pfNasDone()){showToastPf('Isi nama pengisi nasehat keimaman.');const i=fmEl('pfNspIn');if(i){i.focus();i.scrollIntoView({block:'center',behavior:'smooth'});}return;}
  if(fromJ&&PF_JURNAL_WAJIB&&!(normNama(pf.j.surat)&&normNama(pf.j.hadist))){showToastPf('Isi surat Al-Qur\'an dan hadist terlebih dahulu.');return;}
  const m={};rows.forEach(x=>{const k=fmKey(x.p.n,x.p.k);m[k]=pf.marks[k];});
  const ed=pf.edit,resp={id:'R'+fmRid(9),ts:Date.now(),kel:pf.kel,pj:normNama(pf.pj),tg:pf.tg,m:m,src:'petugas'};if(ed)resp.rep=ed.id;
@@ -5595,6 +5653,11 @@ function kaHariOf(y,m){const c=kaMc(y,m);return Number.isInteger(c.hari)?c.hari:
 function kaPetLbl(j){return 'Diisi pengurus muda mudi '+(j?kaJnLabel(j).toLowerCase():'kelompok');}
 function kaModeLabel(x,j){return x==='both'?'Dua-duanya (peserta atau petugas)':x==='peserta'?'Diisi sendiri oleh peserta':kaPetLbl(j);}
 function kaModeOf(y,m,j){const c=kaMc(y,m),ok=x=>x==='peserta'||x==='petugas'||x==='both';if(j&&c.modeJ&&ok(c.modeJ[j]))return c.modeJ[j];return ok(c.mode)?c.mode:KA.mode;}
+function kaDaftarOf(y,m,j){const c=kaMc(y,m);if(c.daftarJ&&c.daftarJ[j]==='on')return true;if(c.daftarJ&&c.daftarJ[j]==='off')return false;return j==='desa'||j==='daerah';}
+function kaDaftarSel(y,m,j,c){
+ const v=(c.daftarJ&&c.daftarJ[j])||'',dflt=(j==='desa'||j==='daerah')?'Aktif':'Nonaktif';
+ return `<label class="block"><span class="text-xs font-bold text-slate-600">Pendaftaran nama baru</span><select onchange="kaSetM(${y},${m},'daftarJ:${j}',this.value)" class="${'mt-1 w-full rounded-xl border border-line bg-white px-3 py-2.5 text-sm'}"><option value="" ${v===''?'selected':''}>Ikuti default — ${dflt}</option><option value="on" ${v==='on'?'selected':''}>Aktif — peserta boleh mendaftar sendiri lalu langsung absen</option><option value="off" ${v==='off'?'selected':''}>Nonaktif</option></select><span class="text-[11px] text-slate-400">Nama baru masuk antrean persetujuan di menu Generus. Setelah mengubah ini, klik Perbarui link.</span></label>`;
+}
 function kaIso(y,m,d){return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');}
 function kaDim(y,m){return new Date(y,m+1,0).getDate();}
 function kaDefState(y,m,d){
@@ -5953,7 +6016,7 @@ function kaApply(f,y,m,j){
  const a=f.absen,S=kaPure(kaSesiJ(y,m,j)),first=S.find(x=>x.st!=='libur')||S[0];
  a.jenis=KA_JN[j];a.rutin=true;a.sesi=S;
  a.tanggal=first?first.tgl:kaIso(y,m,1);
- a.mode=kaModeOf(y,m,j);a.sumber=['kmm-generus'];a.kelompok=[];a.pet=kaPetMap();
+ a.mode=kaModeOf(y,m,j);a.daftar=kaDaftarOf(y,m,j);a.sumber=['kmm-generus'];a.kelompok=[];a.pet=kaPetMap();
  a.peserta=fmBuildPeserta(a);
  f.title=kaTitle(y,m,j);
  f.desc=KA_JN[j]+', '+kaMalam(kaHariOf(y,m)).toLowerCase()+(KA.jam?' pukul '+KA.jam:'')+'.';
@@ -5973,7 +6036,7 @@ function kaStale(y,m,j){
  if(kaMc(y,m).off)return false;
  const f=kaForm(y,m,j);if(!f)return false;
  const a=f.absen,k=x=>JSON.stringify(x.map(s=>[s.tgl,s.st,s.ket||'']));
- return f.title!==kaTitle(y,m,j)||k(kaSesiJ(y,m,j))!==k(a.sesi||[])||a.mode!==kaModeOf(y,m,j)||kaPeserta().length!==(a.peserta||[]).length||kaPetSig(a.pet)!==kaPetSig(kaPetMap());
+ return f.title!==kaTitle(y,m,j)||k(kaSesiJ(y,m,j))!==k(a.sesi||[])||a.mode!==kaModeOf(y,m,j)||!!a.daftar!==kaDaftarOf(y,m,j)||kaPeserta().length!==(a.peserta||[]).length||kaPetSig(a.pet)!==kaPetSig(kaPetMap());
 }
 function kaStaleList(){
  const n=new Date(),cur=n.getFullYear()*12+n.getMonth(),out=[];
@@ -6119,6 +6182,7 @@ function kaSetM(y,m,k,v){
  if(k==='hari'){if(v==='')delete c.hari;else c.hari=parseInt(v,10);}
  else if(k==='mode'){if(v==='')delete c.mode;else c.mode=v;}
  else if(k.indexOf('modeJ:')===0){const j=k.slice(6);c.modeJ=c.modeJ||{};if(v==='')delete c.modeJ[j];else c.modeJ[j]=v;if(!Object.keys(c.modeJ).length)delete c.modeJ;}
+ else if(k.indexOf('daftarJ:')===0){const j=k.slice(8);c.daftarJ=c.daftarJ||{};if(v==='')delete c.daftarJ[j];else c.daftarJ[j]=v;if(!Object.keys(c.daftarJ).length)delete c.daftarJ;}
  kaSave();kaPanel(y,m,true);renderAbsensiKmm();
 }
 function kaTap(y,m,d){KA_UI.sel=(KA_UI.sel&&KA_UI.sel.y===y&&KA_UI.sel.m===m&&KA_UI.sel.d===d)?null:{y:y,m:m,d:d};kaPanel(y,m,true);}
@@ -6165,7 +6229,7 @@ function kaPanel(y,m,keep){
  if(!keep){KA_UI.sel=null;KA_UI.open={};KA_UI.ann=false;KA_UI.fold={};}
  const S=kaSesi(y,m),ada=S.filter(x=>x.st!=='libur'),c=kaMc(y,m),H=kaHariOf(y,m),M=kaModeOf(y,m);
  const fmtD=iso=>new Date(iso+'T00:00:00').toLocaleDateString('id-ID',{weekday:'short',day:'numeric',month:'short'});
- const hasCustom=!!(c.ov&&Object.keys(c.ov).length)||Number.isInteger(c.hari)||!!c.mode||!!c.modeJ||!!c.off;
+ const hasCustom=!!(c.ov&&Object.keys(c.ov).length)||Number.isInteger(c.hari)||!!c.mode||!!c.modeJ||!!c.daftarJ||!!c.off;
 
  kaWide(false);{const b=document.querySelector('#modal > div.relative');if(b){b.classList.remove('max-w-2xl');b.classList.add('max-w-4xl');}}
  fmEl('modalTitle').textContent='Absensi Pengajian — '+kaBln(m)+' '+y;
@@ -6181,7 +6245,7 @@ function kaPanel(y,m,keep){
    ${ada.length?`<div class="mt-3 flex flex-wrap gap-1.5">${S.map(x=>{const jn=x.jn;return `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${x.st==='libur'?'bg-amber-50 text-amber-700 line-through':'text-white'}" ${x.st==='libur'?'':`style="background:${KA_JC[jn]}"`}>${esc(fmtD(x.tgl))}${x.st==='libur'?'':' • '+(jn==='kelompok'?'Kelompok':jn==='desa'?'Desa':'Daerah')}</span>`;}).join('')}</div>`:''}
   </div>
   <div class="space-y-4">
-   ${fileModeWarn()}${kaJns().map((j,ix)=>{const op=!!KA_UI.open[j];return `<section class="rounded-2xl border border-line p-4 space-y-3"><div class="flex items-center justify-between gap-2.5"><div class="flex items-center gap-2.5 min-w-0"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold text-white" style="background:${KA_JC[j]}">${ix+1}</span><div class="min-w-0"><div class="text-sm font-extrabold">${esc(KA_JN[j])}</div>${kaBadge(y,m,j)}</div></div><button type="button" onclick="kaTog(${y},${m},'${j}')" aria-expanded="${op}" class="shrink-0 h-9 px-3 rounded-xl border border-line text-xs font-bold text-navy flex items-center gap-1.5">${icon(op?'eye-off':'eye','w-4 h-4')} ${op?'Sembunyikan':'Tampilkan'}</button></div>${op?`<label class="block"><span class="text-xs font-bold text-slate-600">Yang mengisi absensi</span><select onchange="kaSetM(${y},${m},'modeJ:${j}',this.value)" class="${sel}"><option value="" ${!(c.modeJ&&c.modeJ[j])?'selected':''}>Ikuti default — ${kaModeLabel(c.mode||KA.mode,j)}</option><option value="petugas" ${c.modeJ&&c.modeJ[j]==='petugas'?'selected':''}>${kaPetLbl(j)}</option><option value="peserta" ${c.modeJ&&c.modeJ[j]==='peserta'?'selected':''}>Diisi sendiri oleh peserta</option><option value="both" ${c.modeJ&&c.modeJ[j]==='both'?'selected':''}>Dua-duanya (peserta atau petugas)</option></select></label>${kaLinkRow(y,m,j)}${j==='desa'?kaJrHtml(y,m):''}${j==='kelompok'?kaJurnalHtml(y,m):''}`:''}</section>`;}).join('')}
+   ${fileModeWarn()}${kaJns().map((j,ix)=>{const op=!!KA_UI.open[j];return `<section class="rounded-2xl border border-line p-4 space-y-3"><div class="flex items-center justify-between gap-2.5"><div class="flex items-center gap-2.5 min-w-0"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-extrabold text-white" style="background:${KA_JC[j]}">${ix+1}</span><div class="min-w-0"><div class="text-sm font-extrabold">${esc(KA_JN[j])}</div>${kaBadge(y,m,j)}</div></div><button type="button" onclick="kaTog(${y},${m},'${j}')" aria-expanded="${op}" class="shrink-0 h-9 px-3 rounded-xl border border-line text-xs font-bold text-navy flex items-center gap-1.5">${icon(op?'eye-off':'eye','w-4 h-4')} ${op?'Sembunyikan':'Tampilkan'}</button></div>${op?`<label class="block"><span class="text-xs font-bold text-slate-600">Yang mengisi absensi</span><select onchange="kaSetM(${y},${m},'modeJ:${j}',this.value)" class="${sel}"><option value="" ${!(c.modeJ&&c.modeJ[j])?'selected':''}>Ikuti default — ${kaModeLabel(c.mode||KA.mode,j)}</option><option value="petugas" ${c.modeJ&&c.modeJ[j]==='petugas'?'selected':''}>${kaPetLbl(j)}</option><option value="peserta" ${c.modeJ&&c.modeJ[j]==='peserta'?'selected':''}>Diisi sendiri oleh peserta</option><option value="both" ${c.modeJ&&c.modeJ[j]==='both'?'selected':''}>Dua-duanya (peserta atau petugas)</option></select></label>${kaDaftarSel(y,m,j,c)}${kaLinkRow(y,m,j)}${j==='desa'?kaJrHtml(y,m):''}${j==='kelompok'?kaJurnalHtml(y,m):''}`:''}</section>`;}).join('')}
    <p class="text-[11px] text-slate-400">${kaPeserta().length} nama dari ${activeGroups().length} kelompok • ${M==='both'?'peserta atau petugas (pengisi memilih)':M==='peserta'?'diisi sendiri oleh peserta':'diisi pengurus'}. Pengguna memilih tanggal, lalu kelompok, lalu muncul daftar nama.</p>
    ${kaJns().some(j=>kaStale(y,m,j))?`<div class="rounded-xl bg-amber-50 border border-amber-100 p-3 text-xs text-amber-800 flex flex-wrap items-center gap-2"><span class="flex-1 min-w-[180px]">Jadwal/daftar peserta berubah sejak link dibuat.</span><button onclick="kaMake(${y},${m})" class="u-btn primary">Perbarui ${kaJns().filter(j=>kaStale(y,m,j)).length} link</button></div>`:(kaNeeded(y,m).some(j=>!kaForm(y,m,j))?`<button onclick="kaMake(${y},${m})" class="u-btn primary">${icon('link','w-4 h-4')} Buat ${kaNeeded(y,m).filter(j=>!kaForm(y,m,j)).length} link yang belum ada</button>`:'')}
   </div>

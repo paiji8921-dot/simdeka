@@ -528,7 +528,22 @@ async function handlePublicStatus(env, id, url) {
       if (o && o.m) responses.push({ id: o.id, rep: o.rep || '', ts: o.ts, tg: o.tg || '', kel: o.kel || '', pj: o.pj || '', src: o.src || '', m: o.m });
     } catch { /* abaikan */ }
   });
-  return json({ responses });
+  /* Nasehat keimaman sebulan sekali: daftar kelompok yang nasehatnya sudah terlaksana pada form bulan ini.
+     Form jurnal kelompok = satu form per bulan, jadi seluruh tanggapan form ini dianggap satu bulan. */
+  let nas = [];
+  if (/^kelompok[a-z]+\d{4}$/.test(id)) {
+    const all = await env.DB.prepare('SELECT data FROM responses WHERE form_id = ? ORDER BY ts').bind(id).all();
+    const rows = [];
+    const sup = new Set();
+    (all.results || []).forEach((x) => {
+      try { const o = JSON.parse(x.data); if (o) { rows.push(o); if (o.rep) sup.add(o.rep); } } catch { /* abaikan */ }
+    });
+    rows.forEach((o) => {
+      if (o.id && !sup.has(o.id) && o.j && o.j.nas === 'sudah') nas.push({ id: o.id, kel: o.kel || '', tg: o.tg || '', nsp: String(o.j.nsp || '').slice(0, 120) });
+    });
+    nas = nas.slice(0, 200);
+  }
+  return json({ responses, nas });
 }
 
 const normNama = (s) => String(s || '').replace(/\s+/g, ' ').trim();
@@ -789,6 +804,7 @@ async function handleApi(request, env, url) {
     if (m[2] === 'report') return handlePublicReport(env, id, url);
     return handlePublicForm(env, id);
   }
+  if ((m = /^\/api\/public\/forms\/([^/]+)\/daftar$/.exec(path)) && method === 'POST') return handlePublicDaftar(request, env, decodeURIComponent(m[1]));
   /* usulan dari tautan pembaruan (publik) disimpan di server; admin mengambilnya lalu menandainya selesai */
   if (path === '/api/public/update-submit' && method === 'POST') return handleUpdateSubmit(request, env);
   if (path === '/api/update-inbox' && method === 'GET') { const s = await requireAuth(request, env); menuGuard(s, UP_OWN, 'lihat'); return handleUpdateInboxList(env, s); }
@@ -911,6 +927,53 @@ export default {
     }
   },
 };
+
+/* ---------- pendaftaran nama baru dari form absensi (pengajian desa/daerah) ---------- */
+/* Hanya bila admin mengaktifkan "Pendaftaran nama baru" pada jenis pengajian itu (payload.dg = 1).
+   Nama langsung masuk daftar peserta form bulan yang sama (kelompok/desa/daerah) supaya pendaftar bisa langsung absen,
+   dan satu usulan "pendaftaran baru" dikirim ke antrean admin supaya nama ikut masuk Database Generus. */
+const NAMA_OK = /^[\p{L}\p{M}][\p{L}\p{M} .'’,-]{1,58}[\p{L}\p{M}.]$/u;
+async function handlePublicDaftar(request, env, id) {
+  const row = await getSharedForm(env, id);
+  if (!row || row.type !== 'absensi') return err('Form tidak ditemukan.', 404);
+  let pl;
+  try { pl = JSON.parse(row.payload); } catch { return err('Form tidak valid.', 400); }
+  if (!pl || pl.t !== 'a' || !Array.isArray(pl.k) || !Array.isArray(pl.p)) return err('Form tidak valid.', 400);
+  if (pl.dg !== 1) return err('Pendaftaran nama baru tidak dibuka untuk form ini.', 403);
+  const b = await readJson(request);
+  const nama = normNama(b && b.nama).slice(0, 60);
+  const kel = normNama(b && b.kel).slice(0, 60);
+  if (!NAMA_OK.test(nama) || nama.length < 3) return err('Tulis nama lengkap dengan huruf (minimal 3 huruf).', 400);
+  if (!kel || !pl.k.includes(kel)) return err('Kelompok tidak dikenal pada form ini.', 400);
+  const lower = nama.toLowerCase();
+  const baru = pl.p.filter((r) => r[2] === 'Pendaftar baru').length;
+  const ada = pl.p.some((r) => pl.k[r[1]] === kel && String(r[0]).toLowerCase() === lower);
+  if (!ada && baru >= 200) return err('Batas pendaftar baru pada form ini sudah tercapai. Hubungi pengurus.', 429);
+  if (!ada) {
+    /* form bulan yang sama (kelompok/desa/daerah) ikut menerima nama ini */
+    const mm = /^(?:kelompok|desa|daerah)([a-z]+\d{4})$/.exec(id);
+    const ids = mm ? ['kelompok' + mm[1], 'desa' + mm[1], 'daerah' + mm[1]] : [id];
+    for (const fid of ids) {
+      const r = fid === id ? row : await env.DB.prepare('SELECT id, type, shared, payload FROM forms WHERE id = ?').bind(fid).first();
+      if (!r || !r.shared || r.type !== 'absensi') continue;
+      let q;
+      try { q = fid === id ? pl : JSON.parse(r.payload); } catch { continue; }
+      if (!q || q.t !== 'a' || !Array.isArray(q.k) || !Array.isArray(q.p) || q.p.length >= 3000) continue;
+      let ki = q.k.indexOf(kel);
+      if (ki < 0) { if (fid !== id) continue; ki = q.k.length; q.k.push(kel); }
+      if (q.p.some((x) => x[1] === ki && String(x[0]).toLowerCase() === lower)) continue;
+      q.p.push([nama, ki, 'Pendaftar baru']);
+      await env.DB.prepare('UPDATE forms SET payload = ? WHERE id = ?').bind(JSON.stringify(q), fid).run();
+    }
+    await ensureInbox(env);
+    const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM update_inbox').first();
+    if (!c || c.n < 5000) {
+      const rec = { i: 'D' + now().toString(36) + Math.random().toString(36).slice(2, 8), k: 'n', p: 'generus', v: 1, t: now(), f: { nama, kelompok: kel }, src: 'absensi' };
+      await env.DB.prepare('INSERT OR IGNORE INTO update_inbox (id, p, rec, created_at) VALUES (?, ?, ?, ?)').bind(rec.i, 'generus', JSON.stringify(rec), now()).run();
+    }
+  }
+  return json({ ok: true, nama, baru: !ada });
+}
 
 /* ---------- usulan tautan pembaruan (inbox di server) ---------- */
 /* Tabel antrean dibuat otomatis bila belum ada. Sebelumnya tabel ini hanya terbentuk jika migrasi_update_inbox.sql
