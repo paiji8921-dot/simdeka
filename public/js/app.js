@@ -4782,6 +4782,17 @@ function pfDaftarHtml(){
 }
 /* pendaftaran nama baru: langkah demi langkah (Nama, Data diri, Status, Kontak), satu bagian per layar */
 const PF_DFL=['Nama','Data diri','Status','Kontak'];
+const PF_BLN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function pfDfTgl(){const d=pf.df||{},y=+d.tgy,m=+d.tgm,t=+d.tgd;if(!y||!m||!t)return '';const dt=new Date(y,m-1,t);if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==t)return '';return y+'-'+String(m).padStart(2,'0')+'-'+String(t).padStart(2,'0');}
+function pfDfUsia(iso){if(!iso)return null;const n=new Date(),b=new Date(iso+'T00:00:00');let u=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))u--;return u;}
+function pfDfUsiaTxt(){const u=pfDfUsia(pfDfTgl());return u==null?'':'Usia: '+u+' tahun';}
+function pfDfSetT(k,v){pfDfSet(k,v);const e=fmEl('pfDfUsiaTxt');if(e)e.textContent=pfDfUsiaTxt();}
+function pfDfTglHtml(){
+ const d=pf.df||{},yn=new Date().getFullYear(),sl='mt-1.5 block w-full border border-[#dadce0] rounded-xl px-3 py-2.5 text-sm bg-white';
+ const o=(arr,cur,ph)=>`<option value="">${ph}</option>`+arr.map(([v,t])=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${t}</option>`).join('');
+ const D=Array.from({length:31},(_,i)=>[i+1,i+1]),M=PF_BLN.map((t,i)=>[i+1,t]),Y=[];for(let y=yn-5;y>=yn-80;y--)Y.push([y,y]);
+ return `<div><label class="pf-lab">Tanggal lahir</label><div class="grid gap-2" style="grid-template-columns:1fr 1.7fr 1.2fr"><select class="${sl}" aria-label="Tanggal" onchange="pfDfSetT('tgd',this.value)">${o(D,d.tgd,'Tanggal')}</select><select class="${sl}" aria-label="Bulan" onchange="pfDfSetT('tgm',this.value)">${o(M,d.tgm,'Bulan')}</select><select class="${sl}" aria-label="Tahun" onchange="pfDfSetT('tgy',this.value)">${o(Y,d.tgy,'Tahun')}</select></div><p id="pfDfUsiaTxt" class="text-xs font-semibold mt-2" style="color:var(--fc)">${pfDfUsiaTxt()}</p></div>`;
+}
 function pfDfGo(n){pf.dfs=Math.max(0,Math.min(PF_DFL.length-1,n));pfRender();pfTop();}
 function pfDfGoS(v){pfDfGo(parseInt(v,10)||0);}
 function pfDfBack(){const i=pf.dfs||0;if(i>0)pfDfGo(i-1);else pfDaftarToggle(false);}
@@ -4789,7 +4800,7 @@ function pfDfSet(k,v){pf.df=pf.df||{};pf.df[k]=v;const e=fmEl('pfDfErr');if(e)e.
 function pfDfNext(){
  const i=pf.dfs||0,d=pf.df||{},say=(t,id)=>{const e=fmEl('pfDfErr');if(e)e.textContent=t;const x=id&&fmEl(id);if(x)x.focus();};
  if(i===0){const n=normNama(d.nama);if(n.length<3||!/^[\p{L}\p{M}][\p{L}\p{M} .'’,-]*$/u.test(n)){say('Tulis nama lengkap dengan huruf (minimal 3 huruf).','pfDfnama');return;}}
- if(i===1){if(!d.jk){say('Pilih jenis kelamin.');return;}const u=parseInt(d.usia,10);if(!(u>=5&&u<=80)){say('Isi usia dengan angka 5 sampai 80.','pfDfusia');return;}}
+ if(i===1){if(!d.jk){say('Pilih jenis kelamin.');return;}if(normNama(d.tempat).length<2){say('Isi tempat lahir.','pfDftempat');return;}const iso=pfDfTgl();if(!iso){say('Lengkapi tanggal, bulan, dan tahun lahir.');return;}const u=pfDfUsia(iso);if(!(u>=5&&u<=80)){say('Tanggal lahir belum sesuai (usia harus 5 sampai 80 tahun).');return;}}
  if(i===2&&!d.status){say('Pilih status.');return;}
  if(i<PF_DFL.length-1){pfDfGo(i+1);return;}
  pfDaftarSubmit();
@@ -4806,7 +4817,7 @@ function pfDaftarPage(){
  const opt=(k,v)=>`<label class="flex items-center gap-2.5 rounded-xl border border-[#dadce0] bg-white px-3.5 py-3 text-sm font-semibold cursor-pointer"><input type="radio" name="pfDf_${k}" value="${esc(v)}" ${d[k]===v?'checked':''} onchange="pfDfSet('${k}',this.value)">${esc(v)}</label>`;
  let sec='';
  if(i===0)sec=pfSec('user','Nama lengkap',inp('pfDfnama','nama','Nama lengkap','Tulis nama lengkap Anda','text',60),{cls:'space-y-4',eyebrow:eb,sub:'Nama yang akan tercatat di absensi'});
- else if(i===1)sec=pfSec('users','Data diri',`<div><label class="pf-lab">Jenis kelamin</label><div class="grid gap-3 sm:grid-cols-2 mt-1.5">${opt('jk','Laki-laki')}${opt('jk','Perempuan')}</div></div>${inp('pfDfusia','usia','Usia','Contoh: 17','number',2)}`,{cls:'space-y-4',eyebrow:eb,sub:'Jenis kelamin dan usia'});
+ else if(i===1)sec=pfSec('users','Data diri',`<div><label class="pf-lab">Jenis kelamin</label><div class="grid gap-3 sm:grid-cols-2 mt-1.5">${opt('jk','Laki-laki')}${opt('jk','Perempuan')}</div></div>${inp('pfDftempat','tempat','Tempat lahir','Contoh: Karangmojo','text',60)}${pfDfTglHtml()}`,{cls:'space-y-4',eyebrow:eb,sub:'Jenis kelamin, tempat dan tanggal lahir'});
  else if(i===2)sec=pfSec('user-check','Status',`<div class="grid gap-3 sm:grid-cols-3">${GEN_ST.map(v=>opt('status',v)).join('')}</div>`,{cls:'space-y-4',eyebrow:eb,sub:'Pilih salah satu'});
  else sec=pfSec('phone','Kontak dan pendidikan',`${inp('pfDfwa','wa','No. WA','Contoh: 081234567890','tel',20,true)}<div><label class="pf-lab">Pendidikan terakhir <span class="text-xs font-semibold text-slate-400">(opsional)</span></label><select class="mt-1.5 block w-full border border-[#dadce0] rounded-xl px-3 py-2.5 text-sm bg-white" onchange="pfDfSet('pend',this.value)"><option value="">Pilih</option>${GEN_PEND.map(v=>`<option value="${esc(v)}" ${d.pend===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`,{cls:'space-y-4',eyebrow:eb,sub:'Boleh dikosongkan, lalu tekan Daftar'});
  const back=`<button type="button" onclick="pfDfBack()" class="gf-btn-o inline-flex items-center justify-center gap-2">${icon('arrow-left','w-4 h-4')} ${i===0?'Batal':'Kembali'}</button>`;
@@ -4821,12 +4832,13 @@ async function pfDaftarSubmit(){
  if(!pf.kel){say('Pilih kelompok terlebih dahulu.');return;}
  if(nama.length<3||!/^[\p{L}\p{M}][\p{L}\p{M} .'’,-]*$/u.test(nama)){say('Tulis nama lengkap dengan huruf (minimal 3 huruf).','pfDfnama');return;}
  if(!d.jk){say('Pilih jenis kelamin.','pfDfjk');return;}
- const usia=parseInt(d.usia,10);
- if(!(usia>=5&&usia<=80)){say('Isi usia dengan angka 5 sampai 80.','pfDfusia');return;}
+ const tempat=normNama(d.tempat).slice(0,60),tgl=pfDfTgl(),usia=pfDfUsia(tgl);
+ if(tempat.length<2){say('Isi tempat lahir.','pfDftempat');return;}
+ if(!tgl||!(usia>=5&&usia<=80)){say('Lengkapi tanggal, bulan, dan tahun lahir dengan benar.');return;}
  if(!d.status){say('Pilih status.','pfDfstatus');return;}
  const wa=String(d.wa||'').replace(/[\s-]/g,'');
  if(wa&&!(typeof mmWaNorm==='function'?mmWaNorm(wa):/^(\+62|62|0)8\d{7,12}$/.test(wa))){say('Nomor WA belum benar. Contoh: 081234567890, atau kosongkan.','pfDfwa');return;}
- const body={nama:nama,kel:pf.kel,jk:d.jk,usia:usia,status:d.status,wa:wa,pend:d.pend||''};
+ const body={nama:nama,kel:pf.kel,jk:d.jk,tempat:tempat,tgl:tgl,status:d.status,wa:wa,pend:d.pend||''};
  let idx=a.peserta.findIndex(p=>p.k===pf.kel&&String(p.n).toLowerCase()===nama.toLowerCase());
  if(idx<0){
   if(!pf.preview){

@@ -932,6 +932,17 @@ export default {
 /* Hanya bila admin mengaktifkan "Pendaftaran nama baru" pada jenis pengajian itu (payload.dg = 1).
    Nama langsung masuk daftar peserta form bulan yang sama (kelompok/desa/daerah) supaya pendaftar bisa langsung absen,
    dan satu usulan "pendaftaran baru" dikirim ke antrean admin supaya nama ikut masuk Database Generus. */
+function ageFromIso(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+  const n = new Date();
+  let u = n.getUTCFullYear() - y;
+  if (n.getUTCMonth() < mo - 1 || (n.getUTCMonth() === mo - 1 && n.getUTCDate() < d)) u--;
+  return u;
+}
 const NAMA_OK = /^[\p{L}\p{M}][\p{L}\p{M} .'’,-]{1,58}[\p{L}\p{M}.]$/u;
 async function handlePublicDaftar(request, env, id) {
   const row = await getSharedForm(env, id);
@@ -948,10 +959,13 @@ async function handlePublicDaftar(request, env, id) {
   const jk = String((b && b.jk) || '');
   const status = String((b && b.status) || '');
   const pend = String((b && b.pend) || '');
-  const usia = parseInt(b && b.usia, 10);
+  const tempat = normNama(b && b.tempat).slice(0, 60);
+  const tgl = String((b && b.tgl) || '');
+  const usia = ageFromIso(tgl);
   const wa = String((b && b.wa) || '').replace(/[\s-]/g, '');
   if (!['Laki-laki', 'Perempuan'].includes(jk)) return err('Pilih jenis kelamin.', 400);
-  if (!(usia >= 5 && usia <= 80)) return err('Usia harus berupa angka 5 sampai 80.', 400);
+  if (tempat.length < 2 || !/^[\p{L}\p{M}][\p{L}\p{M} .'’,/-]*$/u.test(tempat)) return err('Isi tempat lahir dengan huruf.', 400);
+  if (usia === null || usia < 5 || usia > 80) return err('Tanggal lahir belum sesuai (usia harus 5 sampai 80 tahun).', 400);
   if (!['Pra Remaja', 'Remaja', 'Muda-Mudi'].includes(status)) return err('Pilih status.', 400);
   if (pend && !['SD', 'SMP', 'SMA/SMK', 'Diploma 3', 'Sarjana', 'Magister'].includes(pend)) return err('Pendidikan terakhir tidak valid.', 400);
   if (wa && !/^(\+62|62|0)8\d{7,12}$/.test(wa)) return err('Nomor WA belum benar. Contoh: 081234567890.', 400);
@@ -978,7 +992,7 @@ async function handlePublicDaftar(request, env, id) {
     await ensureInbox(env);
     const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM update_inbox').first();
     if (!c || c.n < 5000) {
-      const rec = { i: 'D' + now().toString(36) + Math.random().toString(36).slice(2, 8), k: 'n', p: 'generus', v: 1, t: now(), f: { nama, kelompok: kel, jk, status, usia: String(usia), wa, pend }, src: 'absensi' };
+      const rec = { i: 'D' + now().toString(36) + Math.random().toString(36).slice(2, 8), k: 'n', p: 'generus', v: 1, t: now(), f: { nama, kelompok: kel, jk, status, tempat, tgl, usia: String(usia), wa, pend }, src: 'absensi' };
       await env.DB.prepare('INSERT OR IGNORE INTO update_inbox (id, p, rec, created_at) VALUES (?, ?, ?, ?)').bind(rec.i, 'generus', JSON.stringify(rec), now()).run();
     }
   }
